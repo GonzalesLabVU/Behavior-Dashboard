@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Training Dashboard</title>
+
+        <link rel="stylesheet" href="styles.css" />
+        <link rel="icon" href="./assets/images/mouse_icon.png" type="image/png" />
+        <script type="module" src="app.js"></script>
+    </head>
+    <body>
+        <div class="app" tabindex="-1">
+            <!-- Header -->
+            <header class="header">
+                <h1 class="header__title">Behavioral Training Dashboard</h1>
+
+                <img
+                    class="header__logo"
+                    src="assets/images/lab_logo.jpeg"
+                    alt="Gonzales Lab logo"
+                />
+                <h4 class="focus">Home</h4>
+                <hr>
+            </header>
+
+            <!-- Overlay -->
+             <div class="overlay active"></div>
+
+            <!-- Shared Elements -->
+            <div class="modal">
+                <p class="modal__label">Please wait . . .</p>
+            </div>
+
+            <div id="overwrite-modal" class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="overwrite-modal__title">
+                <p id="overwrite-modal__title" class="confirm-modal__title">
+                    These sessions already exist
+                </p>
+                <p class="confirm-modal__text">
+                    Check the sessions you want to overwrite with the uploaded backup data.
+                    (Unchecked sessions are skipped)
+                </p>
+                <div id="overwrite-list" class="confirm-modal__list"></div>
+                <div class="confirm-modal__actions">
+                    <button id="overwrite-cancel" type="button">Cancel</button>
+                    <button id="overwrite-confirm" type="button">Confirm</button>
+                </div>
+            </div>
+
+            <div id="summary-modal" class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="summary-modal__title">
+                <p id="summary-modal__title" class="confirm-modal__title">
+                    Upload Completed
+                </p>
+                <div id="summary-list" class="confirm-modal__list"></div>
+                <div class="confirm-modal__actions">
+                    <button id="summary-ok" type="button">OK</button>
+                </div>
+            </div>
+
+            <div id="summary-tip" class="summary-tip" role="tooltip"></div>
+            <div id="cohort-tip" class="summary-tip" role="tooltip"></div>
+
+            <div id="cohort-modal" class="confirm-modal cohort-modal" role="dialog" aria-modal="true" aria-labelledby="cohort-modal__title">
+                <div class="cohort-modal__header">
+                    <div class="cohort-modal__heading">
+                        <p id="cohort-modal__title" class="confirm-modal__title">New Workbook</p>
+                        <p id="cohort-modal__number" class="cohort-modal__number">Cohort</p>
+                    </div>
+                    <div class="cohort-modal__buttons">
+                        <button id="cohort-cancel" type="button">Cancel</button>
+                        <button id="cohort-finish" type="button" disabled>Finish</button>
+                    </div>
+                </div>
+                <div id="cohort-animals" class="cohort-modal__body"></div>
+                <div class="cohort-modal__footer">
+                    <button id="cohort-add" class="cohort-add" type="button">+ Add Animal</button>
+                </div>
+            </div>
+
+            <div id="login-modal" class="confirm-modal login-modal" role="alertdialog" aria-modal="true" aria-labelledby="login-modal__title">
+                <p id="login-modal__title" class="confirm-modal__title">
+                    Login required
+                </p>
+                <p class="confirm-modal__text">
+                    Signing in with the behavior training Google account is required to add a new cohort
+                </p>
+                <div class="confirm-modal__actions">
+                    <button id="login-ok" type="button">OK</button>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <aside class="sidebar" aria-label="Primary navigation">
+                <!-- Menu Button -->
+                <button class="menu" type="button" aria-label="Toggle sidebar">
+                    <span class="menu__line"></span>
+                    <span class="menu__line"></span>
+                    <span class="menu__line"></span>
+                    <span class="tooltip" role="tooltip">Menu</span>
+                </button>
+
+                <!-- Home Button -->
+                <button class="home active" aria-label="Home screen">
+                    <svg class="home__icon" viewBox="0 0 22 26" aria-hidden="true">
+                        <path d="M10 0h2v1H10z" fill="#DDDDDD"></path>
+                        <path d="M9 1h4v1H9z" fill="#DDDDDD"></path>
+                        <path d="M8 2h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M7 3h8v1H7z" fill="#DDDDDD"></path>
+                        <path d="M6 4h10v1H6z" fill="#DDDDDD"></path>
+                        <path d="M5 5h12v1H5z" fill="#DDDDDD"></path>
+                        <path d="M4 6h14v1H4z" fill="#DDDDDD"></path>
+                        <path d="M3 7h16v1H3z" fill="#DDDDDD"></path>
+                        <path d="M2 8h18v1H2z" fill="#DDDDDD"></path>
+                        <path d="M1 9h20v1H1z" fill="#DDDDDD"></path>
+                        <path d="M0 10h22v1H0z" fill="#DDDDDD"></path>
+                        <path d="M0 11h22v1H0z" fill="#DDDDDD"></path>
+                        <path d="M2 12h17v1H2z" fill="#DDDDDD"></path>
+                        <path d="M3 13h16v1H3z" fill="#DDDDDD"></path>
+                        <path d="M3 14h16v1H3z" fill="#DDDDDD"></path>
+                        <path d="M3 15h16v1H3z" fill="#DDDDDD"></path>
+                        <path d="M3 16h16v1H3z" fill="#DDDDDD"></path>
+                        <path d="M3 17h16v1H3z" fill="#DDDDDD"></path>
+                        <path d="M3 18h4v1H3z" fill="#DDDDDD"></path>
+                        <path d="M15 18h4v1H15z" fill="#DDDDDD"></path>
+                        <path d="M3 19h4v1H3z" fill="#DDDDDD"></path>
+                        <path d="M15 19h4v1H15z" fill="#DDDDDD"></path>
+                        <path d="M3 20h4v1H3z" fill="#DDDDDD"></path>
+                        <path d="M15 20h4v1H15z" fill="#DDDDDD"></path>
+                        <path d="M3 21h4v1H3z" fill="#DDDDDD"></path>
+                        <path d="M15 21h4v1H15z" fill="#DDDDDD"></path>
+                        <path d="M3 22h4v1H3z" fill="#DDDDDD"></path>
+                        <path d="M15 22h4v1H15z" fill="#DDDDDD"></path>
+                        <path d="M3 23h4v1H3z" fill="#DDDDDD"></path>
+                        <path d="M15 23h4v1H15z" fill="#DDDDDD"></path>
+                        <path d="M3 24h4v1H3z" fill="#DDDDDD"></path>
+                        <path d="M15 24h4v1H15z" fill="#DDDDDD"></path>
+                        <path d="M3 25h4v1H3z" fill="#DDDDDD"></path>
+                        <path d="M15 25h4v1H15z" fill="#DDDDDD"></path>
+                    </svg>
+                    <span class="home__label">Home</span>
+                    <span class="tooltip" role="tooltip">Home</span>
+                </button>
+
+                <!-- Analysis Button -->
+                <button class="analysis" type="button">
+                    <svg class="analysis__icon" viewBox="0 0 22 26" aria-hidden="true">
+                        <path d="M9 0h4v1H9z" fill="#DDDDDD"></path>
+                        <path d="M8 1h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M8 2h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M8 3h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M8 4h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M8 5h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M8 6h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M8 7h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M8 8h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M18 8h3v1H18z" fill="#DDDDDD"></path>
+                        <path d="M8 9h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 9h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M8 10h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 10h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M8 11h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 11h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M8 12h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 12h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M8 13h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 13h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M8 14h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 14h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M8 15h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 15h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M8 16h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 16h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M1 17h3v1H1z" fill="#DDDDDD"></path>
+                        <path d="M8 17h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 17h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M0 18h5v1H0z" fill="#DDDDDD"></path>
+                        <path d="M8 18h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 18h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M0 19h5v1H0z" fill="#DDDDDD"></path>
+                        <path d="M8 19h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 19h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M0 20h5v1H0z" fill="#DDDDDD"></path>
+                        <path d="M8 20h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 20h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M0 21h5v1H0z" fill="#DDDDDD"></path>
+                        <path d="M8 21h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 21h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M0 22h5v1H0z" fill="#DDDDDD"></path>
+                        <path d="M8 22h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 22h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M0 23h5v1H0z" fill="#DDDDDD"></path>
+                        <path d="M8 23h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 23h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M0 24h5v1H0z" fill="#DDDDDD"></path>
+                        <path d="M8 24h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M17 24h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M1 25h3v1H1z" fill="#DDDDDD"></path>
+                        <path d="M9 25h4v1H9z" fill="#DDDDDD"></path>
+                        <path d="M18 25h3v1H18z" fill="#DDDDDD"></path>
+                    </svg>
+                    <span class="analysis__label">Analysis</span>
+                    <span class="tooltip" role="tooltip">Analysis</span>
+                </button>
+
+                <!-- Tools Button -->
+                <button class="tools" type="button" aria-label="Tools">
+                    <svg class="tools__icon" viewBox="0 0 22 26" aria-hidden="true">
+                        <path d="M1 0h1v1H1z" fill="#DDDDDD"></path>
+                        <path d="M15 0h4v1H15z" fill="#DDDDDD"></path>
+                        <path d="M0 1h3v1H0z" fill="#DDDDDD"></path>
+                        <path d="M14 1h5v1H14z" fill="#DDDDDD"></path>
+                        <path d="M1 2h3v1H1z" fill="#DDDDDD"></path>
+                        <path d="M14 2h4v1H14z" fill="#DDDDDD"></path>
+                        <path d="M2 3h3v1H2z" fill="#DDDDDD"></path>
+                        <path d="M13 3h4v1H13z" fill="#DDDDDD"></path>
+                        <path d="M20 3h2v1H20z" fill="#DDDDDD"></path>
+                        <path d="M3 4h3v1H3z" fill="#DDDDDD"></path>
+                        <path d="M13 4h4v1H13z" fill="#DDDDDD"></path>
+                        <path d="M19 4h3v1H19z" fill="#DDDDDD"></path>
+                        <path d="M4 5h3v1H4z" fill="#DDDDDD"></path>
+                        <path d="M13 5h9v1H13z" fill="#DDDDDD"></path>
+                        <path d="M5 6h3v1H5z" fill="#DDDDDD"></path>
+                        <path d="M12 6h10v1H12z" fill="#DDDDDD"></path>
+                        <path d="M6 7h3v1H6z" fill="#DDDDDD"></path>
+                        <path d="M12 7h9v1H12z" fill="#DDDDDD"></path>
+                        <path d="M7 8h3v1H7z" fill="#DDDDDD"></path>
+                        <path d="M11 8h8v1H11z" fill="#DDDDDD"></path>
+                        <path d="M8 9h1v1H8z" fill="#DDDDDD"></path>
+                        <path d="M10 9h7v1H10z" fill="#DDDDDD"></path>
+                        <path d="M9 10h7v1H9z" fill="#DDDDDD"></path>
+                        <path d="M8 11h7v1H8z" fill="#DDDDDD"></path>
+                        <path d="M8 12h6v1H8z" fill="#DDDDDD"></path>
+                        <path d="M7 13h6v1H7z" fill="#DDDDDD"></path>
+                        <path d="M6 14h7v1H6z" fill="#DDDDDD"></path>
+                        <path d="M14 14h1v1H14z" fill="#DDDDDD"></path>
+                        <path d="M6 15h6v1H6z" fill="#DDDDDD"></path>
+                        <path d="M13 15h3v1H13z" fill="#DDDDDD"></path>
+                        <path d="M5 16h6v1H5z" fill="#DDDDDD"></path>
+                        <path d="M12 16h5v1H12z" fill="#DDDDDD"></path>
+                        <path d="M4 17h6v1H4z" fill="#DDDDDD"></path>
+                        <path d="M13 17h4v1H13z" fill="#DDDDDD"></path>
+                        <path d="M4 18h6v1H4z" fill="#DDDDDD"></path>
+                        <path d="M14 18h4v1H14z" fill="#DDDDDD"></path>
+                        <path d="M3 19h6v1H3z" fill="#DDDDDD"></path>
+                        <path d="M14 19h5v1H14z" fill="#DDDDDD"></path>
+                        <path d="M2 20h6v1H2z" fill="#DDDDDD"></path>
+                        <path d="M15 20h4v1H15z" fill="#DDDDDD"></path>
+                        <path d="M2 21h6v1H2z" fill="#DDDDDD"></path>
+                        <path d="M16 21h4v1H16z" fill="#DDDDDD"></path>
+                        <path d="M1 22h6v1H1z" fill="#DDDDDD"></path>
+                        <path d="M17 22h4v1H17z" fill="#DDDDDD"></path>
+                        <path d="M1 23h5v1H1z" fill="#DDDDDD"></path>
+                        <path d="M17 23h5v1H17z" fill="#DDDDDD"></path>
+                        <path d="M1 24h5v1H1z" fill="#DDDDDD"></path>
+                        <path d="M18 24h4v1H18z" fill="#DDDDDD"></path>
+                        <path d="M2 25h3v1H2z" fill="#DDDDDD"></path>
+                        <path d="M19 25h3v1H19z" fill="#DDDDDD"></path>
+                    </svg>
+                    <span class="tools__label">Tools</span>
+                    <span class="tooltip" role="tooltip">Tools</span>
+                </button>
+
+                <!-- Notifications Icon -->
+                 <div class="notifications">
+                    <svg viewBox="0 0 36 48" id="notifications-btn" aria-hidden="true">
+                        <path d="M17 0h2v1H17z" fill="#686868"></path>
+                        <path d="M16 1h1v1H16z" fill="#686868"></path>
+                        <path d="M17 1h2v1H17z" fill="#f8fafc"></path>
+                        <path d="M19 1h1v1H19z" fill="#686868"></path>
+                        <path d="M15 2h1v1H15z" fill="#686868"></path>
+                        <path d="M16 2h4v1H16z" fill="#f8fafc"></path>
+                        <path d="M20 2h1v1H20z" fill="#686868"></path>
+                        <path d="M15 3h1v1H15z" fill="#686868"></path>
+                        <path d="M16 3h4v1H16z" fill="#f8fafc"></path>
+                        <path d="M20 3h1v1H20z" fill="#686868"></path>
+                        <path d="M16 4h4v1H16z" fill="#F8FAFC"></path>
+                        <path d="M13 6h10v1H13z" fill="#686868"></path>
+                        <path d="M11 7h4v1H11z" fill="#686868"></path>
+                        <path d="M15 7h6v1H15z" fill="#F8FAFC"></path>
+                        <path d="M21 7h4v1H21z" fill="#686868"></path>
+                        <path d="M10 8h3v1H10z" fill="#686868"></path>
+                        <path d="M13 8h10v1H13z" fill="#f8fafc"></path>
+                        <path d="M23 8h3v1H23z" fill="#686868"></path>
+                        <path d="M9 9h2v1H9z" fill="#686868"></path>
+                        <path d="M11 9h14v1H11z" fill="#f8fafc"></path>
+                        <path d="M25 9h2v1H25z" fill="#686868"></path>
+                        <path d="M8 10h1v1H8z" fill="#686868"></path>
+                        <path d="M9 10h18v1H9z" fill="#f8fafc"></path>
+                        <path d="M27 10h1v1H27z" fill="#686868"></path>
+                        <path d="M8 11h1v1H8z" fill="#686868"></path>
+                        <path d="M9 11h18v1H9z" fill="#f8fafc"></path>
+                        <path d="M27 11h1v1H27z" fill="#686868"></path>
+                        <path d="M7 12h1v1H7z" fill="#686868"></path>
+                        <path d="M8 12h20v1H8z" fill="#f8fafc"></path>
+                        <path d="M28 12h1v1H28z" fill="#686868"></path>
+                        <path d="M7 13h1v1H7z" fill="#686868"></path>
+                        <path d="M8 13h20v1H8z" fill="#f8fafc"></path>
+                        <path d="M28 13h1v1H28z" fill="#686868"></path>
+                        <path d="M7 14h1v1H7z" fill="#686868"></path>
+                        <path d="M8 14h20v1H8z" fill="#f8fafc"></path>
+                        <path d="M28 14h1v1H28z" fill="#686868"></path>
+                        <path d="M7 15h1v1H7z" fill="#686868"></path>
+                        <path d="M8 15h20v1H8z" fill="#f8fafc"></path>
+                        <path d="M28 15h1v1H28z" fill="#686868"></path>
+                        <path d="M6 16h1v1H6z" fill="#686868"></path>
+                        <path d="M7 16h22v1H7z" fill="#f8fafc"></path>
+                        <path d="M29 16h1v1H29z" fill="#686868"></path>
+                        <path d="M6 17h1v1H6z" fill="#686868"></path>
+                        <path d="M7 17h22v1H7z" fill="#f8fafc"></path>
+                        <path d="M29 17h1v1H29z" fill="#686868"></path>
+                        <path d="M6 18h1v1H6z" fill="#686868"></path>
+                        <path d="M7 18h22v1H7z" fill="#f8fafc"></path>
+                        <path d="M29 18h1v1H29z" fill="#686868"></path>
+                        <path d="M6 19h1v1H6z" fill="#686868"></path>
+                        <path d="M7 19h22v1H7z" fill="#f8fafc"></path>
+                        <path d="M29 19h1v1H29z" fill="#686868"></path>
+                        <path d="M6 20h1v1H6z" fill="#686868"></path>
+                        <path d="M7 20h22v1H7z" fill="#f8fafc"></path>
+                        <path d="M29 20h1v1H29z" fill="#686868"></path>
+                        <path d="M6 21h1v1H6z" fill="#686868"></path>
+                        <path d="M7 21h22v1H7z" fill="#f8fafc"></path>
+                        <path d="M29 21h1v1H29z" fill="#686868"></path>
+                        <path d="M6 22h1v1H6z" fill="#686868"></path>
+                        <path d="M7 22h22v1H7z" fill="#f8fafc"></path>
+                        <path d="M29 22h1v1H29z" fill="#686868"></path>
+                        <path d="M6 23h1v1H6z" fill="#686868"></path>
+                        <path d="M7 23h22v1H7z" fill="#f8fafc"></path>
+                        <path d="M29 23h1v1H29z" fill="#686868"></path>
+                        <path d="M6 24h1v1H6z" fill="#686868"></path>
+                        <path d="M7 24h22v1H7z" fill="#f8fafc"></path>
+                        <path d="M29 24h1v1H29z" fill="#686868"></path>
+                        <path d="M6 25h1v1H6z" fill="#686868"></path>
+                        <path d="M7 25h22v1H7z" fill="#f8fafc"></path>
+                        <path d="M29 25h1v1H29z" fill="#686868"></path>
+                        <path d="M6 26h1v1H6z" fill="#686868"></path>
+                        <path d="M7 26h22v1H7z" fill="#f8fafc"></path>
+                        <path d="M29 26h1v1H29z" fill="#686868"></path>
+                        <path d="M5 27h1v1H5z" fill="#686868"></path>
+                        <path d="M6 27h24v1H6z" fill="#f8fafc"></path>
+                        <path d="M30 27h1v1H30z" fill="#686868"></path>
+                        <path d="M5 28h1v1H5z" fill="#686868"></path>
+                        <path d="M6 28h24v1H6z" fill="#f8fafc"></path>
+                        <path d="M30 28h1v1H30z" fill="#686868"></path>
+                        <path d="M4 29h1v1H4z" fill="#686868"></path>
+                        <path d="M5 29h26v1H5z" fill="#f8fafc"></path>
+                        <path d="M31 29h1v1H31z" fill="#686868"></path>
+                        <path d="M4 30h1v1H4z" fill="#686868"></path>
+                        <path d="M5 30h26v1H5z" fill="#f8fafc"></path>
+                        <path d="M31 30h1v1H31z" fill="#686868"></path>
+                        <path d="M3 31h1v1H3z" fill="#686868"></path>
+                        <path d="M4 31h28v1H4z" fill="#f8fafc"></path>
+                        <path d="M32 31h1v1H32z" fill="#686868"></path>
+                        <path d="M2 32h1v1H2z" fill="#686868"></path>
+                        <path d="M3 32h30v1H3z" fill="#f8fafc"></path>
+                        <path d="M33 32h1v1H33z" fill="#686868"></path>
+                        <path d="M1 33h1v1H1z" fill="#686868"></path>
+                        <path d="M2 33h32v1H2z" fill="#f8fafc"></path>
+                        <path d="M34 33h1v1H34z" fill="#686868"></path>
+                        <path d="M1 34h1v1H1z" fill="#686868"></path>
+                        <path d="M2 34h32v1H2z" fill="#f8fafc"></path>
+                        <path d="M34 34h1v1H34z" fill="#686868"></path>
+                        <path d="M0 35h1v1H0z" fill="#686868"></path>
+                        <path d="M1 35h34v1H1z" fill="#f8fafc"></path>
+                        <path d="M35 35h1v1H35z" fill="#686868"></path>
+                        <path d="M0 36h1v1H0z" fill="#686868"></path>
+                        <path d="M1 36h34v1H1z" fill="#f8fafc"></path>
+                        <path d="M35 36h1v1H35z" fill="#686868"></path>
+                        <path d="M0 37h1v1H0z" fill="#686868"></path>
+                        <path d="M1 37h1v1H1z" fill="#F8FAFC"></path>
+                        <path d="M2 37h32v1H2z" fill="#f8fafc"></path>
+                        <path d="M34 37h1v1H34z" fill="#F8FAFC"></path>
+                        <path d="M35 37h1v1H35z" fill="#686868"></path>
+                        <path d="M1 38h1v1H1z" fill="#686868"></path>
+                        <path d="M2 38h2v1H2z" fill="#F8FAFC"></path>
+                        <path d="M4 38h28v1H4z" fill="#f8fafc"></path>
+                        <path d="M32 38h2v1H32z" fill="#F8FAFC"></path>
+                        <path d="M34 38h1v1H34z" fill="#686868"></path>
+                        <path d="M2 39h2v1H2z" fill="#686868"></path>
+                        <path d="M4 39h2v1H4z" fill="#F8FAFC"></path>
+                        <path d="M6 39h24v1H6z" fill="#f8fafc"></path>
+                        <path d="M30 39h2v1H30z" fill="#F8FAFC"></path>
+                        <path d="M32 39h2v1H32z" fill="#686868"></path>
+                        <path d="M4 40h2v1H4z" fill="#686868"></path>
+                        <path d="M6 40h4v1H6z" fill="#F8FAFC"></path>
+                        <path d="M10 40h6v1H10z" fill="#f8fafc"></path>
+                        <path d="M16 40h3v1H16z" fill="#F8FAFC"></path>
+                        <path d="M19 40h7v1H19z" fill="#f8fafc"></path>
+                        <path d="M26 40h4v1H26z" fill="#F8FAFC"></path>
+                        <path d="M30 40h2v1H30z" fill="#686868"></path>
+                        <path d="M6 41h4v1H6z" fill="#686868"></path>
+                        <path d="M10 41h16v1H10z" fill="#F8FAFC"></path>
+                        <path d="M26 41h4v1H26z" fill="#686868"></path>
+                        <path d="M10 42h16v1H10z" fill="#686868"></path>
+                        <path d="M13 44h10v1H13z" fill="#F8FAFC"></path>
+                        <path d="M13 45h1v1H13z" fill="#686868"></path>
+                        <path d="M14 45h8v1H14z" fill="#f8fafc"></path>
+                        <path d="M22 45h1v1H22z" fill="#686868"></path>
+                        <path d="M14 46h1v1H14z" fill="#686868"></path>
+                        <path d="M15 46h1v1H15z" fill="#F8FAFC"></path>
+                        <path d="M16 46h1v1H16z" fill="#f8fafc"></path>
+                        <path d="M17 46h4v1H17z" fill="#F8FAFC"></path>
+                        <path d="M21 46h1v1H21z" fill="#686868"></path>
+                        <path d="M15 47h6v1H15z" fill="#686868"></path>
+                    </svg>
+                    <div id="notifications-panel" aria-label="Notifications"></div>
+                </div>
+            </aside>
+
+            <!-- Display Panels -->
+            <div class="display">
+                <!-- Home Panel -->
+                <div class="home-panels active">
+                    <!-- Resource Links -->
+                    <div id="links-panel">
+                        <img
+                            class="workbook-logo"
+                            src="./assets/images/google-sheets_logo.png"
+                            alt=""
+                        />
+                        <p id="workbook-label">Raw Data</p>
+                        <div id="workbook-links">
+                        </div>
+
+                        <span class="github-logo__background"></span>
+                        <img
+                            class="github-logo"
+                            src="./assets/images/github_logo.png"
+                            alt=""
+                        />
+                        <p id="github-label">GitHub Repository</p>
+                        <div id="github-links">
+                            <a href="https://github.com/GonzalesLabVU/Behavior-BCI/tree/main" target="_blank">
+                                Behavior-BCI
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Session Status -->
+                    <div id="status-panel">
+                        <img
+                            class="status-logo"
+                            src="./assets/images/mouse_icon.png"
+                            alt=""
+                        />
+                        <p id="status-label">Session Status</p>
+
+                        <div id="client-status">
+                            <div id="beh-status" aria-describedby="client-status-tooltip">
+                                <span id="beh-status__indicator"></span>
+                                <p id="beh-status__label">Behavior Room</p>
+                            </div>
+
+                            <div id="img-status" aria-describedby="client-status-tooltip">
+                                <span id="img-status__indicator"></span>
+                                <p id="img-status__label">Imaging Room</p>
+                            </div>
+
+                            <div id="dev-status" aria-describedby="client-status-tooltip">
+                                <span id="dev-status__indicator"></span>
+                                <p id="dev-status__label">&lt;development&gt;</p>
+                            </div>
+                        </div>
+
+                        <div id="client-status-tooltip" class="client-status-tooltip" role="tooltip" aria-hidden="true">
+                            <div class="client-status-tooltip__row">
+                                <span class="client-status-tooltip__label">Animal:</span>
+                                <span id="client-status-tooltip__animal" class="client-status-tooltip__value">--</span>
+                            </div>
+
+                            <div class="client-status-tooltip__row">
+                                <span class="client-status-tooltip__label">Phase:</span>
+                                <span id="client-status-tooltip__phase" class="client-status-tooltip__value">--</span>
+                            </div>
+
+                            <div class="client-status-tooltip__row">
+                                <span class="client-status-tooltip__label">Elapsed:</span>
+                                <span id="client-status-tooltip__elapsed" class="client-status-tooltip__value">--</span>
+                            </div>
+
+                            <div class="client-status-tooltip__row">
+                                <span class="client-status-tooltip__label">Performance:</span>
+                                <span id="client-status-tooltip__performance" class="client-status-tooltip__value">Idle</span>
+                            </div>
+
+                            <div class="client-status-tooltip__row">
+                                <span class="client-status-tooltip__label">Status:</span>
+                                <span id="client-status-tooltip__status" class="client-status-tooltip__value">Idle</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Training Calendar -->
+                    <div id="calendar-panel">
+                        <img
+                            class="calendar-logo"
+                            src="./assets/images/calendar_icon.png"
+                            alt=""
+                        />
+                        <label id="calendar-label" for="calendar-page">Training Schedule</label>
+                        <div id="calendar-page"></div>
+                        <svg id="next-btn" class="enabled" viewBox="0 0 45 32" aria-hidden="true">
+                            <path d="M25 3h2v1H25z"></path>
+                            <path d="M24 4h4v1H24z"></path>
+                            <path d="M24 5h6v1H24z"></path>
+                            <path d="M25 6h7v1H25z"></path>
+                            <path d="M26 7h7v1H26z"></path>
+                            <path d="M28 8h7v1H28z"></path>
+                            <path d="M29 9h7v1H29z"></path>
+                            <path d="M31 10h7v1H31z"></path>
+                            <path d="M32 11h7v1H32z"></path>
+                            <path d="M34 12h7v1H34z"></path>
+                            <path d="M35 13h7v1H35z"></path>
+                            <path d="M1 14h43v1H1z"></path>
+                            <path d="M0 15h45v1H0z"></path>
+                            <path d="M0 16h45v1H0z"></path>
+                            <path d="M1 17h43v1H1z"></path>
+                            <path d="M35 18h7v1H35z"></path>
+                            <path d="M34 19h7v1H34z"></path>
+                            <path d="M32 20h7v1H32z"></path>
+                            <path d="M31 21h7v1H31z"></path>
+                            <path d="M29 22h7v1H29z"></path>
+                            <path d="M28 23h7v1H28z"></path>
+                            <path d="M26 24h7v1H26z"></path>
+                            <path d="M25 25h7v1H25z"></path>
+                            <path d="M24 26h6v1H24z"></path>
+                            <path d="M24 27h4v1H24z"></path>
+                            <path d="M25 28h2v1H25z"></path>
+                        </svg>
+                        <svg id="prev-btn" viewBox="0 0 45 32" aria-hidden="true">
+                            <path d="M18 3h2v1H18z"></path>
+                            <path d="M17 4h4v1H17z"></path>
+                            <path d="M15 5h6v1H15z"></path>
+                            <path d="M13 6h7v1H13z"></path>
+                            <path d="M12 7h7v1H12z"></path>
+                            <path d="M10 8h7v1H10z"></path>
+                            <path d="M9 9h7v1H9z"></path>
+                            <path d="M7 10h7v1H7z"></path>
+                            <path d="M6 11h7v1H6z"></path>
+                            <path d="M4 12h7v1H4z"></path>
+                            <path d="M3 13h7v1H3z"></path>
+                            <path d="M1 14h43v1H1z"></path>
+                            <path d="M0 15h45v1H0z"></path>
+                            <path d="M0 16h45v1H0z"></path>
+                            <path d="M1 17h43v1H1z"></path>
+                            <path d="M3 18h7v1H3z"></path>
+                            <path d="M4 19h7v1H4z"></path>
+                            <path d="M6 20h7v1H6z"></path>
+                            <path d="M7 21h7v1H7z"></path>
+                            <path d="M9 22h7v1H9z"></path>
+                            <path d="M10 23h7v1H10z"></path>
+                            <path d="M12 24h7v1H12z"></path>
+                            <path d="M13 25h7v1H13z"></path>
+                            <path d="M15 26h6v1H15z"></path>
+                            <path d="M17 27h4v1H17z"></path>
+                            <path d="M18 28h2v1H18z"></path>
+                        </svg>
+                        <svg id="fullscreen-btn" class="enabled" viewBox="0 0 36 36" aria-hidden="true">
+                            <path d="M2 0h9v1H2z"></path>
+                            <path d="M25 0h9v1H25z"></path>
+                            <path d="M1 1h10v1H1z"></path>
+                            <path d="M25 1h10v1H25z"></path>
+                            <path d="M0 2h10v1H0z"></path>
+                            <path d="M26 2h10v1H26z"></path>
+                            <path d="M0 3h6v1H0z"></path>
+                            <path d="M30 3h6v1H30z"></path>
+                            <path d="M0 4h7v1H0z"></path>
+                            <path d="M29 4h7v1H29z"></path>
+                            <path d="M0 5h8v1H0z"></path>
+                            <path d="M28 5h8v1H28z"></path>
+                            <path d="M0 6h3v1H0z"></path>
+                            <path d="M4 6h5v1H4z"></path>
+                            <path d="M27 6h5v1H27z"></path>
+                            <path d="M33 6h3v1H33z"></path>
+                            <path d="M0 7h3v1H0z"></path>
+                            <path d="M5 7h5v1H5z"></path>
+                            <path d="M26 7h5v1H26z"></path>
+                            <path d="M33 7h3v1H33z"></path>
+                            <path d="M0 8h3v1H0z"></path>
+                            <path d="M6 8h5v1H6z"></path>
+                            <path d="M25 8h5v1H25z"></path>
+                            <path d="M33 8h3v1H33z"></path>
+                            <path d="M0 9h3v1H0z"></path>
+                            <path d="M7 9h5v1H7z"></path>
+                            <path d="M24 9h5v1H24z"></path>
+                            <path d="M33 9h3v1H33z"></path>
+                            <path d="M0 10h2v1H0z"></path>
+                            <path d="M8 10h5v1H8z"></path>
+                            <path d="M23 10h5v1H23z"></path>
+                            <path d="M34 10h2v1H34z"></path>
+                            <path d="M9 11h5v1H9z"></path>
+                            <path d="M22 11h5v1H22z"></path>
+                            <path d="M10 12h4v1H10z"></path>
+                            <path d="M22 12h4v1H22z"></path>
+                            <path d="M11 13h2v1H11z"></path>
+                            <path d="M23 13h2v1H23z"></path>
+                            <path d="M11 22h2v1H11z"></path>
+                            <path d="M23 22h2v1H23z"></path>
+                            <path d="M10 23h4v1H10z"></path>
+                            <path d="M22 23h4v1H22z"></path>
+                            <path d="M9 24h5v1H9z"></path>
+                            <path d="M22 24h5v1H22z"></path>
+                            <path d="M0 25h2v1H0z"></path>
+                            <path d="M8 25h5v1H8z"></path>
+                            <path d="M23 25h5v1H23z"></path>
+                            <path d="M34 25h2v1H34z"></path>
+                            <path d="M0 26h3v1H0z"></path>
+                            <path d="M7 26h5v1H7z"></path>
+                            <path d="M24 26h5v1H24z"></path>
+                            <path d="M33 26h3v1H33z"></path>
+                            <path d="M0 27h3v1H0z"></path>
+                            <path d="M6 27h5v1H6z"></path>
+                            <path d="M25 27h5v1H25z"></path>
+                            <path d="M33 27h3v1H33z"></path>
+                            <path d="M0 28h3v1H0z"></path>
+                            <path d="M5 28h5v1H5z"></path>
+                            <path d="M26 28h5v1H26z"></path>
+                            <path d="M33 28h3v1H33z"></path>
+                            <path d="M0 29h3v1H0z"></path>
+                            <path d="M4 29h5v1H4z"></path>
+                            <path d="M27 29h5v1H27z"></path>
+                            <path d="M33 29h3v1H33z"></path>
+                            <path d="M0 30h8v1H0z"></path>
+                            <path d="M28 30h8v1H28z"></path>
+                            <path d="M0 31h7v1H0z"></path>
+                            <path d="M29 31h7v1H29z"></path>
+                            <path d="M0 32h6v1H0z"></path>
+                            <path d="M30 32h6v1H30z"></path>
+                            <path d="M0 33h10v1H0z"></path>
+                            <path d="M26 33h10v1H26z"></path>
+                            <path d="M1 34h10v1H1z"></path>
+                            <path d="M25 34h10v1H25z"></path>
+                            <path d="M2 35h9v1H2z"></path>
+                            <path d="M25 35h9v1H25z"></path>
+                        </svg>
+                        <img
+                            id="upload-btn"
+                            src="./assets/images/upload_icon.png"
+                            alt="Upload new calendar"
+                            title="Upload new calendar (.pdf or .docx)"
+                            draggable="false"
+                        />
+                        <input
+                            id="calendar-file"
+                            type="file"
+                            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                            hidden
+                        />
+                    </div>
+
+                    <!-- Recent Sessions -->
+                     <div id="history-panel">
+                        <img
+                            class="history-logo"
+                            src="./assets/images/history.png"
+                            alt=""
+                        />
+                        <p id="history-label">Recent Sessions</p>
+
+                        <button
+                            id="history-refresh"
+                            type="button"
+                            title="Sync session history"
+                            aria-label="Sync session history"
+                        >
+                            <img
+                                src="./assets/images/refresh_icon.png"
+                                alt=""
+                                draggable="false"
+                            />
+                        </button>
+
+                        <div id="history-table-wrap">
+                            <table id="history-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Time</th>
+                                        <th>Platform</th>
+                                        <th>Animal</th>
+                                        <th>Phase</th>
+                                        <th>Performance</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="history-table-body"></tbody>
+                            </table>
+                        </div>
+                     </div>
+                </div>
+
+                <!-- Analysis Panel -->
+                <div class="analysis-panels">
+                </div>
+
+                <!-- Tools Panel -->
+                <div class="tools-panels">
+                    <!-- JSON Download -->
+                    <div id="json-download">
+                        <img
+                            class="tools-panel__icon"
+                            src="assets/images/json_logo.png"
+                            alt=""
+                        />
+                        <p class="tools-panel__label">
+                            Download Raw Data
+                        </p>
+                        <input
+                            id="workbook-url"
+                            type="url"
+                            placeholder="&lt;Google Sheets URL&gt;"
+                        />
+                        <p class="workbook-url__label">
+                            Press Enter to confirm
+                        </p>
+                    </div>
+
+                    <!-- JSON Upload -->
+                    <div id="json-upload">
+                        <img
+                            class="tools-panel__icon"
+                            src="assets/images/upload_logo.png"
+                            alt=""
+                        />
+                        <p class="tools-panel__label">
+                            Upload Backup Data
+                        </p>
+                        <div class="backup-controls">
+                            <label for="backup-files" class="btn backup-files__label">Choose file(s)</label>
+                            <div class="backup-files__status">No files selected</div>
+                            <select id="backup-workbook" aria-label="Target workbook">
+                                <option value="" selected disabled>Select workbook</option>
+                            </select>
+                            <button id="backup-upload" type="button" disabled>Upload</button>
+                        </div>
+                        <input
+                            id="backup-files"
+                            type="file"
+                            accept=".json"
+                            multiple
+                            hidden
+                        />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Development -->
+    </body>
+</html>

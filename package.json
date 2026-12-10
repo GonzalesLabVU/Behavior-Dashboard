@@ -1,0 +1,17 @@
+{
+    "name": "webapp",
+    "version": "1.0.1",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vercel dev",
+        "deploy": "vercel deploy",
+        "deploy:prod": "vercel deploy --prod"
+    },
+    "dependencies": {
+        "googleapis": "^144.0.0"
+    },
+    "devDependencies": {
+        "vercel": "^39.0.0"
+    }
+}

@@ -1,0 +1,25 @@
+# Vercel / editor
+.vercel/
+.vscode/
+
+# Local-only folders
+/backend/
+/analysis/
+/plugin_backup/
+/utils/
+
+# Dependencies
+/node_modules/
+
+# Local files
+/site/assets/calendar/
+
+# Secrets
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
