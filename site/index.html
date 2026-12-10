@@ -65,6 +65,7 @@
                     <div class="cohort-modal__heading">
                         <p id="cohort-modal__title" class="confirm-modal__title">New Workbook</p>
                         <p id="cohort-modal__number" class="cohort-modal__number">Cohort</p>
+                        <select id="cohort-select" class="cohort-modal__select" aria-label="Cohort" hidden></select>
                     </div>
                     <div class="cohort-modal__buttons">
                         <button id="cohort-cancel" type="button">Cancel</button>
@@ -82,7 +83,7 @@
                     Login required
                 </p>
                 <p class="confirm-modal__text">
-                    Signing in with the behavior training Google account is required to add a new cohort
+                    Signing in with the behavior training Google account is required to add or edit a cohort
                 </p>
                 <div class="confirm-modal__actions">
                     <button id="login-ok" type="button">OK</button>
@@ -418,6 +419,9 @@
                             alt=""
                         />
                         <p id="workbook-label">Raw Data</p>
+                        <button id="cohort-edit" type="button" title="Edit cohort" aria-label="Edit cohort">
+                            <img src="./assets/images/edit_icon.png" alt="" draggable="false"/>
+                        </button>
                         <div id="workbook-links">
                         </div>
 

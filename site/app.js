@@ -154,6 +154,9 @@ const cohortAddButton = document.querySelector("#cohort-add");
 const cohortAnimals = document.querySelector("#cohort-animals");
 const cohortCreateButton = document.querySelector("#cohort-finish");
 const cohortCancelButton = document.querySelector("#cohort-cancel");
+const cohortModalTitle = document.querySelector("#cohort-modal__title");
+const cohortSelect = document.querySelector("#cohort-select");
+const cohortEditButton = document.querySelector("#cohort-edit");
 
 const loginModal = document.querySelector("#login-modal");
 const loginOkButton = document.querySelector("#login-ok");
@@ -173,6 +176,11 @@ let cohortSubmitActive = false;
 let cohortModalOpen = false;
 let loginModalOpen = false;
 let gsiScriptRequested = false;
+let cohortModalMode = "add";
+let cohortEditName = "";
+let cohortEditOriginal = [];
+
+const animalCollator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
 const focus = document.querySelector(".focus");
 
@@ -1168,8 +1176,45 @@ function closeSummaryModal() {
 
 /* === Cohorts === */
 
-function cohortKnownAnimals() {
-    return new Set(cohortList.flatMap(cohort => cohort.animals.map(animal => animal.toUpperCase())));
+function cohortKnownAnimals(excludeName="") {
+    return new Set(
+        cohortList
+            .filter(cohort => cohort.name !== excludeName)
+            .flatMap(cohort => cohort.animals.map(animal => animal.toUpperCase()))
+    );
+}
+
+function sortAnimals(animals) {
+    return [...animals].sort((a, b) => animalCollator.compare(a, b));
+}
+
+function sameAnimalSet(a, b) {
+    if (a.length !== b.length) return false;
+
+    const left = sortAnimals(a);
+    const right = sortAnimals(b);
+
+    return left.every((id, index) => id === right[index]);
+}
+
+function populateCohortSelect(selectedName="") {
+    cohortSelect.replaceChildren(new Option("-- Select Cohort --", ""));
+
+    cohortList.forEach(cohort => {
+        cohortSelect.add(new Option(`Cohort ${cohort.number}`, cohort.name));
+    });
+
+    cohortSelect.value = cohortList.some(cohort => cohort.name === selectedName) ? selectedName : "";
+}
+
+function applyCohortSelection(name) {
+    const cohort = cohortList.find(item => item.name === name);
+
+    cohortEditName = cohort ? cohort.name : "";
+    cohortEditOriginal = cohort ? sortAnimals(cohort.animals) : [];
+    cohortDraft = [...cohortEditOriginal];
+
+    renderCohortRows();
 }
 
 function renderCohortLinks() {
@@ -1263,16 +1308,32 @@ function closeLoginModal() {
     syncAppState();
 }
 
-function openCohortModal() {
-    cohortDraft = [""];
-    cohortModalNumber.textContent = `Cohort ${cohortNextNumber}`;
+function openCohortModal(mode="add") {
+    const editing = mode === "edit";
 
-    renderCohortRows(0);
+    cohortModalMode = mode;
+    cohortEditName = "";
+    cohortEditOriginal = [];
+
+    cohortModalTitle.textContent = editing ? "Edit Workbook" : "New Workbook";
+    cohortModalNumber.hidden = editing;
+    cohortSelect.hidden = !editing;
+
+    if (editing) {
+        populateCohortSelect();
+        cohortDraft = [];
+    }
+    else {
+        cohortModalNumber.textContent = `Cohort ${cohortNextNumber}`;
+        cohortDraft = [""];
+    }
+
+    renderCohortRows(editing ? null : 0);
 
     cohortModalOpen = true;
     syncAppState();
 
-    cohortAnimals.querySelector(".cohort-cell__input")?.focus();
+    (editing ? cohortSelect : cohortAnimals.querySelector(".cohort-cell__input"))?.focus();
 }
 
 function closeCohortModal() {
@@ -1283,7 +1344,7 @@ function closeCohortModal() {
 }
 
 function trapTabFocus(e, container) {
-    const focusable = Array.from(container.querySelectorAll("button, input"))
+    const focusable = Array.from(container.querySelectorAll("button, input, select"))
         .filter(el => !el.disabled && el.tabIndex >= 0);
 
     if (focusable.length === 0) {
@@ -1340,7 +1401,7 @@ function updateCohortTip() {
 }
 
 function evaluateCohortDraft() {
-    const known = cohortKnownAnimals();
+    const known = cohortKnownAnimals(cohortModalMode === "edit" ? cohortEditName : "");
     const ids = cohortDraft.map(value => value.trim().toUpperCase());
     const counts = new Map();
 
@@ -1366,7 +1427,7 @@ function evaluateCohortDraft() {
         }
 
         if (known.has(id)) {
-            return { id, valid: false, message: `'${id}' already belongs to a previous cohort` };
+            return { id, valid: false, message: `"${id}" already belongs to ${cohortModalMode === "edit" ? "another" : "a previous"} cohort` };
         }
 
         if (counts.get(id) > 1) {
@@ -1386,11 +1447,16 @@ function updateCohortCreateState() {
         inputs[index]?.classList.toggle("invalid", !issue.valid);
     });
 
-    const hasId = cohortIssues.some(issue => issue.id);
+    const ids = cohortIssues.filter(issue => issue.id).map(issue => issue.id);
+    const hasId = ids.length > 0;
     const allValid = cohortIssues.every(issue => issue.valid);
 
-    cohortAddButton.disabled = cohortSubmitActive || cohortDraft.length >= COHORT_MAX_ANIMALS;
-    cohortCreateButton.disabled = cohortSubmitActive || !hasId || !allValid;
+    const editing = cohortModalMode === "edit";
+    const noCohort = editing && !cohortEditName;
+    const unchanged = editing && sameAnimalSet(ids, cohortEditOriginal);
+
+    cohortAddButton.disabled = cohortSubmitActive || noCohort || cohortDraft.length >= COHORT_MAX_ANIMALS;
+    cohortCreateButton.disabled = cohortSubmitActive || noCohort || !hasId || !allValid || unchanged;
 
     updateCohortTip();
 }
@@ -1481,6 +1547,14 @@ function renderCohortRows(focusIndex=null) {
     }
 }
 
+function startNewCohort() {
+    return beginCohortFlow("add");
+}
+
+function startEditCohort() {
+    return beginCohortFlow("edit");
+}
+
 async function loadCohorts() {
     try {
         const resp = await fetch("/api/cohorts-read", { cache: "no-store" });
@@ -1528,7 +1602,7 @@ async function verifyCohortLogin(token) {
     }
 }
 
-async function startNewCohort() {
+async function beginCohortFlow(mode) {
     if (cohortLoginActive || cohortModalOpen || loginModalOpen || loadingModalOpen) return;
 
     cohortLoginActive = true;
@@ -1548,7 +1622,7 @@ async function startNewCohort() {
             return;
         }
 
-        openCohortModal();
+        openCohortModal(mode);
     }
     finally {
         cohortLoginActive = false;
@@ -1570,14 +1644,18 @@ async function submitCohort() {
     hideCohortTip();
 
     cohortModalOpen = false;
-    setLoadingText("Creating new cohort . . .");
+    setLoadingText(cohortModalMode === "edit" ? "Updating cohort . . ." : "Creating cohort . . .");
     setLoading(true);
 
     try {
-        const resp = await fetch("/api/cohort-create", {
+        const editing = cohortModalMode === "edit";
+
+        const resp = await fetch(editing ? "/api/cohort-edit" : "/api/cohort-create", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ accessToken: cohortAccessToken, animals })
+            body: JSON.stringify(editing
+                ? { accessToken: cohortAccessToken, cohort: cohortEditName, expected: cohortEditOriginal, animals }
+                : { accessToken: cohortAccessToken, animals })
         });
         const data = await resp.json().catch(() => ({}));
 
@@ -1590,7 +1668,7 @@ async function submitCohort() {
 
         cohortList = [...cohortList.filter(cohort => cohort.number !== data.cohort.number), data.cohort]
             .sort((a, b) => a.number - b.number);
-        cohortNextNumber = data.cohort.number + 1;
+        if (!editing) cohortNextNumber = data.cohort.number + 1;
 
         renderCohortLinks();
         populateBackupWorkbooks();
@@ -1606,7 +1684,25 @@ async function submitCohort() {
             cohortModalOpen = true;
 
             await loadCohorts();
-            cohortModalNumber.textContent = `Cohort ${cohortNextNumber}`;
+
+            if (cohortModalMode === "edit") {
+                const current = cohortList.find(cohort => cohort.name === cohortEditName);
+
+                if (current) {
+                    cohortEditOriginal = sortAnimals(current.animals);
+                }
+                else {
+                    cohortEditName = "";
+                    cohortEditOriginal = [];
+                    cohortDraft = [];
+                }
+
+                populateCohortSelect(cohortEditName);
+            }
+            else {
+                cohortModalNumber.textContent = `Cohort ${cohortNextNumber}`;
+            }
+
             renderCohortRows();
 
             alert(exc.message);
@@ -2292,7 +2388,7 @@ window.addEventListener("keydown", (e) => {
     }
 
     if (cohortModalOpen) {
-        if (e.key === "Enter" || e.key === " ") {
+        if ((e.key === "Enter" || e.key === " ") && e.target !== cohortSelect) {
             e.preventDefault();
             return;
         }
@@ -2351,7 +2447,7 @@ window.addEventListener("keydown", (e) => {
 });
 
 window.addEventListener("keyup", (e) => {
-    if (cohortModalOpen && (e.key === "Enter" || e.key === " ")) e.preventDefault();
+    if (cohortModalOpen && (e.key === "Enter" || e.key === " ") && e.target !== cohortSelect) e.preventDefault();
 });
 
 document.addEventListener("click", (event) => {
@@ -2540,6 +2636,8 @@ summaryOkButton.addEventListener("click", closeSummaryModal);
 
 cohortCreateButton.addEventListener("click", submitCohort);
 cohortCancelButton.addEventListener("click", closeCohortModal);
+cohortEditButton.addEventListener("click", startEditCohort);
+cohortSelect.addEventListener("change", () => applyCohortSelection(cohortSelect.value));
 
 cohortAddButton.addEventListener("click", () => {
     if (cohortDraft.length >= COHORT_MAX_ANIMALS) return;

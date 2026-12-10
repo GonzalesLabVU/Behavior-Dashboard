@@ -4,8 +4,16 @@ export const GITHUB_BRANCH = "main";
 export const ANIMAL_MAP_PATH = "animal_map.json";
 export const WORKBOOKS_PATH = "workbooks.json";
 
+export const ALLOWED_EMAIL = "gonzaleslabbehaviortraining@gmail.com";
+export const MAX_ANIMALS = 16;
+export const MAX_ID_LENGTH = 12;
+
 const API_ROOT = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}`;
 const COHORT_NAME_PATTERN = /^COHORT(\d+)$/;
+const ANIMAL_ID_PATTERN = /^[A-Z]+[0-9]*$/;
+const RESERVED_IDS = new Set(["DEV", "UNKNOWN"]);
+
+const animalCollator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
 export class CohortError extends Error {
     constructor(message, status=400) {
@@ -100,4 +108,65 @@ export function existingAnimalSet(animalMap) {
             .flatMap(animalsFromKey)
             .map(animal => animal.toUpperCase())
     );
+}
+
+export function sortAnimals(animals) {
+    return [...animals].sort((a, b) => animalCollator.compare(a, b));
+}
+
+export async function verifyLogin(accessToken) {
+    const clientId = process.env.GOOGLE_OAUTH_CLIENT_ID;
+
+    if (!clientId) {
+        throw new Error("Missing GOOGLE_OAUTH_CLIENT_ID");
+    }
+
+    const deny = () => new CohortError("Sign in with the lab behavior training Google account to edit a cohort", 401);
+
+    if (typeof accessToken !== "string" || !accessToken) throw deny();
+
+    const resp = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(accessToken)}`
+    );
+    const info = await resp.json().catch(() => ({}));
+
+    const verified = info.email_verified === true || info.email_verified === "true";
+    const email = String(info.email || "").toLowerCase();
+
+    if (!resp.ok || info.aud !== clientId || !verified || email !== ALLOWED_EMAIL) throw deny();
+}
+
+export function cleanAnimals(value) {
+    if (!Array.isArray(value)) {
+        throw new CohortError("An animal list is required");
+    }
+
+    const animals = value.map(item => String(item ?? "").trim().toUpperCase()).filter(Boolean);
+
+    if (animals.length === 0) throw new CohortError("Enter at least one animal ID");
+    if (animals.length > MAX_ANIMALS) throw new CohortError(`A cohort can contain at most ${MAX_ANIMALS} animals`);
+
+    const seen = new Set();
+
+    for (const animal of animals) {
+        if (animal.length > MAX_ID_LENGTH || !ANIMAL_ID_PATTERN.test(animal)) {
+            throw new CohortError(`"${animal}" must be letters followed by optional numbers (e.g. Z99)`);
+        }
+
+        if (RESERVED_IDS.has(animal)) throw new CohortError(`"${animal}" is a reserved ID`);
+        if (seen.has(animal)) throw new CohortError(`"${animal}" is entered more than once`);
+
+        seen.add(animal);
+    }
+
+    return animals;
+}
+
+export function formatJson(original, data) {
+    const eol = original.includes("\r\n") ? "\r\n" : "\n";
+    let text = JSON.stringify(data, null, 4).replace(/\n/g, eol);
+
+    if (/\n$/.test(original)) text += eol;
+
+    return text;
 }

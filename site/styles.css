@@ -294,6 +294,24 @@ hr {
     font-weight: 400;
 }
 
+.cohort-modal__select {
+    height: 22px;
+    margin-top: 2px;
+    padding: 0 8px;
+    font-family: Inter, sans-serif;
+    font-size: 11pt;
+    color: black;
+    background: #efefef;
+    border: 1px solid black;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.cohort-modal__select:focus {
+    outline: none;
+    box-shadow: 0 0 0 1px black;
+}
+
 .cohort-modal__buttons {
     display: flex;
     flex: 0 0 auto;
@@ -1139,6 +1157,35 @@ hr {
     font-size: 18pt;
     font-weight: 550;
     color: var(--color-text);
+}
+
+#cohort-edit {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    transition: transform var(--transition-fast);
+}
+
+#cohort-edit img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+}
+
+#cohort-edit:hover {
+    transform: scale(var(--button-focus-scale));
 }
 
 #links-panel #github-label {
@@ -2411,6 +2458,13 @@ hr {
         top: calc(var(--u-half) * 17.5);
         left: calc(var(--u-half) * 60);
         font-size: calc(var(--u-half) * 24);
+    }
+
+    #cohort-edit {
+        top: calc(var(--u-half) * 10);
+        right: calc(var(--u-half) * 15);
+        width: calc(var(--u-half) * 28);
+        height: calc(var(--u-half) * 28);
     }
 
     #workbook-links {
