@@ -11,36 +11,64 @@ two-photon imaging (Bruker / Prairie View), and electrophysiology (Open Ephys). 
 | Microscope PC | Runs Prairie View; `TCPServer.py` starts/stops imaging on command |
 | Ephys PC | Runs Open Ephys with the custom **TTL Record Panel** plugin |
 
-This README is written to give a person (or a new chat session) full context on the entire
-architecture: how the pieces connect, what each one does, how a session unfolds, and where the
-data ends up. Most of the code is Python on the primary training PC, so the component reference
-(§9 onward) is weighted toward `behavioral_master.py`.
-
-Upload this README together with `behavioral_master.py` to give a new chat session full context
-on how the system works, even without the other source files present.
-
 ---
 
 ## Contents
-- [1. System Overview](#1-system-overview)
-- [2. System Architecture](#2-system-architecture)
-- [3. Repository Layout](#3-repository-layout)
-- [4. Session Lifecycle (End to End)](#4-session-lifecycle-end-to-end)
-- [5. Training Phases](#5-training-phases)
-- [6. Synchronization and Timestamps](#6-synchronization-and-timestamps)
-- [7. Setup and Running](#7-setup-and-running)
-- [8. Arduino Firmware (`behavioral_controller.ino`)](#8-arduino-firmware-behavioral_controllerino)
-- [9. `behavioral_master.py` — Architecture](#9-behavioral_masterpy--architecture)
-- [10. Program Flow](#10-program-flow)
-- [11. `cursor_utils.py` — On-Screen Visual Feedback Task](#11-cursor_utilspy--on-screen-visual-feedback-task)
-- [12. `dashboard_utils.py` — Shared Status Dashboard](#12-dashboard_utilspy--shared-status-dashboard)
-- [13. `TCPClient.py` — Two-Photon Imaging (Prairie View) Client](#13-tcpclientpy--two-photon-imaging-prairie-view-client)
-- [14. `camera_utils.py` — Behavior-Camera Video](#14-camera_utilspy--behavior-camera-video)
-- [15. `TCPServer.py` — Microscope-PC Server (Prairie View Automation)](#15-tcpserverpy--microscope-pc-server-prairie-view-automation)
-- [16. TTL Record Panel (Open Ephys Plugin) and the Arduino TTL Lines](#16-ttl-record-panel-open-ephys-plugin-and-the-arduino-ttl-lines)
-- [17. Launcher (`run.bat` / `launcher.ps1`)](#17-launcher-runbat--launcherps1)
-- [18. Data Outputs and Storage Layout](#18-data-outputs-and-storage-layout)
-- [19. Notable Cross-Cutting Details and Known Quirks](#19-notable-cross-cutting-details-and-known-quirks)
+- [Behavioral Training Platform](#behavioral-training-platform)
+  - [Contents](#contents)
+  - [1. System Overview](#1-system-overview)
+  - [2. System Architecture](#2-system-architecture)
+    - [2.1 Block diagram](#21-block-diagram)
+    - [2.2 Links between the parts](#22-links-between-the-parts)
+    - [2.3 Responsibilities by computer](#23-responsibilities-by-computer)
+    - [2.4 Division of labor](#24-division-of-labor)
+  - [3. Repository Layout](#3-repository-layout)
+    - [3.1 File map](#31-file-map)
+    - [3.2 Runtime files, folders, and settings (primary training PC)](#32-runtime-files-folders-and-settings-primary-training-pc)
+  - [4. Session Lifecycle (End to End)](#4-session-lifecycle-end-to-end)
+    - [4.1 Event vocabulary and who consumes it](#41-event-vocabulary-and-who-consumes-it)
+  - [5. Training Phases](#5-training-phases)
+  - [6. Synchronization and Timestamps](#6-synchronization-and-timestamps)
+    - [6.1 Clocks](#61-clocks)
+    - [6.2 TTL encoding (Arduino → Open Ephys)](#62-ttl-encoding-arduino--open-ephys)
+    - [6.3 Imaging synchronization](#63-imaging-synchronization)
+  - [7. Setup and Running](#7-setup-and-running)
+    - [7.1 Primary training PC](#71-primary-training-pc)
+    - [7.2 Microscope PC](#72-microscope-pc)
+    - [7.3 Ephys PC](#73-ephys-pc)
+    - [7.4 Per session](#74-per-session)
+  - [8. Arduino Firmware (`behavioral_controller.ino`)](#8-arduino-firmware-behavioral_controllerino)
+    - [8.1 Control structure](#81-control-structure)
+    - [8.2 Serial protocol](#82-serial-protocol)
+    - [8.3 Boot sequence](#83-boot-sequence)
+    - [8.4 Trial mechanics (phases ≥ 2)](#84-trial-mechanics-phases--2)
+    - [8.5 Session end and cleanup](#85-session-end-and-cleanup)
+    - [8.6 TTL outputs](#86-ttl-outputs)
+    - [8.7 Raw lick stream](#87-raw-lick-stream)
+  - [9. `behavioral_master.py` — Architecture](#9-behavioral_masterpy--architecture)
+    - [9.1 Interface classes](#91-interface-classes)
+    - [9.2 `ArduinoLink` — the serial protocol client](#92-arduinolink--the-serial-protocol-client)
+    - [9.3 `SessionData` — in-memory session record](#93-sessiondata--in-memory-session-record)
+    - [9.4 `FileLock` — distributed Google Sheets lock](#94-filelock--distributed-google-sheets-lock)
+    - [9.5 Adaptive trial difficulty](#95-adaptive-trial-difficulty)
+  - [10. Program Flow](#10-program-flow)
+    - [10.1 `setup(interfaces)`](#101-setupinterfaces)
+    - [10.2 `main(link, session_data, cursor, client, interfaces)`](#102-mainlink-session_data-cursor-client-interfaces)
+    - [10.3 `if __name__ == "__main__":` driver](#103-if-__name__--__main__-driver)
+  - [11. `cursor_utils.py` — On-Screen Visual Feedback Task](#11-cursor_utilspy--on-screen-visual-feedback-task)
+  - [12. `dashboard_utils.py` — Shared Status Dashboard](#12-dashboard_utilspy--shared-status-dashboard)
+  - [13. `TCPClient.py` — Two-Photon Imaging (Prairie View) Client](#13-tcpclientpy--two-photon-imaging-prairie-view-client)
+  - [14. `camera_utils.py` — Behavior-Camera Video](#14-camera_utilspy--behavior-camera-video)
+  - [15. `TCPServer.py` — Microscope-PC Server (Prairie View Automation)](#15-tcpserverpy--microscope-pc-server-prairie-view-automation)
+  - [16. TTL Record Panel (Open Ephys Plugin) and the Arduino TTL Lines](#16-ttl-record-panel-open-ephys-plugin-and-the-arduino-ttl-lines)
+  - [17. Launcher (`run.bat` / `launcher.ps1`)](#17-launcher-runbat--launcherps1)
+  - [18. Data Outputs and Storage Layout](#18-data-outputs-and-storage-layout)
+    - [18.1 Per-animal Google Sheets workbooks (written by `SaveInterface`)](#181-per-animal-google-sheets-workbooks-written-by-saveinterface)
+    - [18.2 Dashboard workbook (`DASHBOARD_ID`, written by `dashboard_utils`)](#182-dashboard-workbook-dashboard_id-written-by-dashboard_utils)
+    - [18.3 Training PC local files](#183-training-pc-local-files)
+    - [18.4 Microscope PC and ephys PC](#184-microscope-pc-and-ephys-pc)
+    - [18.5 Email](#185-email)
+  - [19. Notable Cross-Cutting Details and Known Quirks](#19-notable-cross-cutting-details-and-known-quirks)
 
 ---
 
