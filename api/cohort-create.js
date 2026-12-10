@@ -10,6 +10,7 @@ import {
     nextCohortNumber,
     readCohortState
 } from "./_cohort-lib.js";
+import editCohort from "./_cohort-edit.js";
 
 export const config = { maxDuration: 30 };
 
@@ -307,6 +308,8 @@ async function discardWorkbook(drive, workbookId) {
 /* ---------- handler ---------- */
 
 export default async function handler(req, resp) {
+    if (req.body?.action === "edit") return editCohort(req, resp);
+
     let drive = null;
     let workbookId = null;
     let committed = false;

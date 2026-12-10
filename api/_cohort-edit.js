@@ -13,8 +13,6 @@ import {
     verifyLogin
 } from "./_cohort-lib.js";
 
-export const config = { maxDuration: 30 };
-
 const COMMIT_IDENTITY = { name: "Behavior Dashboard", email: "noreply@behavior-dashboard.invalid" };
 const MAX_COMMIT_ATTEMPTS = 3;
 

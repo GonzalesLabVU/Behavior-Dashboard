@@ -1650,11 +1650,11 @@ async function submitCohort() {
     try {
         const editing = cohortModalMode === "edit";
 
-        const resp = await fetch(editing ? "/api/cohort-edit" : "/api/cohort-create", {
+        const resp = await fetch("/api/cohort-create", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(editing
-                ? { accessToken: cohortAccessToken, cohort: cohortEditName, expected: cohortEditOriginal, animals }
+                ? { action: "edit", accessToken: cohortAccessToken, cohort: cohortEditName, expected: cohortEditOriginal, animals }
                 : { accessToken: cohortAccessToken, animals })
         });
         const data = await resp.json().catch(() => ({}));
