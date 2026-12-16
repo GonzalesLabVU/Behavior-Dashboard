@@ -1,7 +1,7 @@
 // Verify that the deployment version placeholder exists
 const placeholder = "__DEPLOYMENT_ID__";
 
-if (!HTMLAllCollection.includes(placeholder)) {
+if (!html.includes(placeholder)) {
     throw new Error(`Deployment placeholder not found in ${htmlPath}`);
 }
 
