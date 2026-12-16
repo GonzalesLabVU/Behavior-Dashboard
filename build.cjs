@@ -1,4 +1,10 @@
 // Verify that the deployment version placeholder exists
+const fs = require("node:fs");
+const path = require("node:path");
+
+const htmlPath = path.join(__dirname, "site", "index.html");
+const version = process.env.VERCEL_DEPLOYMENT_ID || Date.now().toString();
+const html = fs.readFileSync(htmlPath, "utf8");
 const placeholder = "__DEPLOYMENT_ID__";
 
 if (!html.includes(placeholder)) {
