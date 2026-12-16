@@ -2,7 +2,9 @@ import io
 import json
 import os
 import re
+import uuid
 import zipfile
+from collections import Counter
 from copy import deepcopy
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -14,10 +16,7 @@ from gspread.utils import rowcol_to_a1
 
 app = Flask(__name__)
 
-API_SCOPES = [
-    "https://www.googleapis.com/auth/spreadsheets",
-    "https://www.googleapis.com/auth/drive",
-]
+API_SCOPES = ["https://www.googleapis.com/auth/spreadsheets.readonly"]
 DATE_FORMATS = ("%m/%d/%Y", "%m.%d.%Y", "%Y-%m-%d")
 EMPTY_EVENT_PAYLOAD = {"timestamps": [], "values": []}
 EMPTY_IMAGE_PAYLOAD = {"start_ts": [], "stop_ts": []}
@@ -107,6 +106,7 @@ def _discover_session_blocks_from_values(values):
 
         blocks.append({
             "date": date_val,
+            "session_id": _norm(_worksheet_cell(values, 0, start_col)),
             "animal": animal_val.replace("Animal ", "", 1).strip(),
             "phase": phase_val.replace("Phase ", "", 1).strip(),
             "start_col": start_col,
@@ -116,11 +116,62 @@ def _discover_session_blocks_from_values(values):
 
 
 def _block_key(block):
+    date = _norm(block.get("date"))
+    parsed = _parse_session_date(date)
+
     return (
-        str(block.get("date", "")).strip(),
+        parsed.strftime("%m/%d/%Y") if parsed != datetime.max else date,
         str(block.get("animal", "")).strip(),
         str(block.get("phase", "")).strip(),
+        _norm(block.get("session_id"))
     )
+
+
+def _group_sessions(worksheet_values, workbook_id):
+    groups = {}
+    reserved = set()
+    ambiguous = set()
+
+    for sheet, values in worksheet_values.items():
+        counts = Counter()
+
+        for block in _discover_session_blocks_from_values(values):
+            key = _block_key(block)
+            occurrence = counts[key]
+
+            counts[key] += 1
+
+            if occurrence:
+                ambiguous.add(key)
+
+            if key[3]:
+                reserved.add(key[3].casefold())
+
+            groups.setdefault((key, occurrence), {})[sheet] = block
+
+    used = set()
+
+    def sort_key(item):
+        key, occurrence = item
+        return (_parse_session_date(key[0]), *key[1:], occurrence)
+
+    for key, occurrence in sorted(groups, key=sort_key):
+        sid = key[3]
+
+        if not sid or sid.casefold() in used:
+            attempt = 0
+
+            while True:
+                seed = json.dumps([workbook_id, key, occurrence, attempt])
+                sid = uuid.uuid5(uuid.NAMESPACE_URL, seed).hex
+
+                if sid.casefold() not in reserved and sid.casefold() not in used:
+                    break
+
+                attempt += 1
+
+        used.add(sid.casefold())
+        yield key, sid, groups[key, occurrence], key in ambiguous
 
 
 def _parse_jsonish_value(value):
@@ -281,14 +332,6 @@ class SessionData:
     img: dict = field(default_factory=lambda: deepcopy(EMPTY_IMAGE_PAYLOAD))
     raw: dict = field(default_factory=lambda: deepcopy(EMPTY_RAW_PAYLOAD))
 
-    @property
-    def key(self):
-        return (
-            str(self.meta.get("date", "")).strip(),
-            str(self.meta.get("animal", "")).strip(),
-            str(self.meta.get("phase", "")).strip(),
-        )
-
 
 def build_client_from_info(service_account_info):
     creds = Credentials.from_service_account_info(service_account_info, scopes=API_SCOPES)
@@ -313,7 +356,7 @@ def load_sessions_from_workbook(client, workbook_id):
     for key, title in SHEET_NAMES.items():
         try:
             worksheets[key] = workbook.worksheet(title)
-        except Exception:
+        except gspread.exceptions.WorksheetNotFound:
             worksheets[key] = None
 
     if not any(ws is not None for ws in worksheets.values()):
@@ -336,36 +379,14 @@ def load_sessions_from_workbook(client, workbook_id):
         for key, value_range in zip(range_keys, response.get("valueRanges", [])):
             worksheet_values[key] = value_range.get("values", []) or []
 
-    block_maps = {}
-    all_keys = set()
-
-    for key, values in worksheet_values.items():
-        if not values:
-            block_maps[key] = {}
-            continue
-
-        block_map = {}
-        for block in _discover_session_blocks_from_values(values):
-            session_key = _block_key(block)
-            if session_key in block_map:
-                raise ValueError(
-                    f'Duplicate session headers found in worksheet "{worksheets[key].title}" for '
-                    f"{session_key[0]} | {session_key[1]} | {session_key[2]}"
-                )
-            block_map[session_key] = block
-            all_keys.add(session_key)
-        block_maps[key] = block_map
-
     sessions = []
 
-    for date_str, animal, phase in sorted(all_keys, key=lambda key: (_parse_session_date(key[0]), key[1], key[2])):
-        session = SessionData()
-        session.meta["date"] = date_str
-        session.meta["animal"] = animal
-        session.meta["phase"] = phase
-        session.meta["workbook_id"] = workbook_id
+    for key, sid, parts, uncertain in _group_sessions(worksheet_values, workbook_id):
+        date_str, animal, phase, _ = key
 
-        evt_block = block_maps["evt"].get(session.key)
+        session = SessionData()
+
+        evt_block = parts.get("evt")
         if evt_block is not None:
             rows = _read_block_rows_from_values(
                 worksheet_values["evt"],
@@ -374,20 +395,29 @@ def load_sessions_from_workbook(client, workbook_id):
             )
             session.evt = _parse_event_like_rows(rows, stop_at_blank_timestamp=True)
 
-        enc_block = block_maps["enc"].get(session.key)
+        enc_block = parts.get("enc")
         if enc_block is not None:
             rows = _read_block_rows_from_values(worksheet_values["enc"], enc_block["start_col"])
             session.enc = _parse_event_like_rows(rows, stop_at_blank_timestamp=True)
 
-        img_block = block_maps["img"].get(session.key)
+        img_block = parts.get("img")
         if img_block is not None:
             rows = _read_block_rows_from_values(worksheet_values["img"], img_block["start_col"])
             session.img = _parse_img_rows(rows)
 
-        meta_block = block_maps["meta"].get(session.key)
+        meta_block = parts.get("meta")
         if meta_block is not None:
             rows = _read_block_rows_from_values(worksheet_values["meta"], meta_block["start_col"])
             session.meta.update(_parse_meta_rows(rows))
+
+        session.meta.update(date=date_str,
+                            animal=animal,
+                            phase=phase,
+                            workbook_id=workbook_id,
+                            session_id=sid)
+
+        if uncertain:
+            session.meta['export_warning'] = "Repeated session key; verify left-to-right matching across worksheets"
 
         sessions.append(session)
 
@@ -427,7 +457,9 @@ def build_output_name(session):
     animal_part = _sanitize_filename_part(session.meta.get("animal", ""))
     phase_part = _sanitize_filename_part(session.meta.get("phase", ""))
 
-    return f"{date_part}_animal={animal_part}_phase={phase_part}.json"
+    sid = _sanitize_filename_part(session.meta['session_id'])
+
+    return f"{date_part}_animal={animal_part}_phase={phase_part}_id={sid}.json"
 
 
 def download_json_as_zip_bytes(workbook_value, service_account_info):
@@ -440,8 +472,18 @@ def download_json_as_zip_bytes(workbook_value, service_account_info):
 
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        names = set()
+
         for session in sessions:
             filename = build_output_name(session)
+            stem = filename[:-5]
+            suffix = 2
+
+            while filename.casefold() in names:
+                filename = f"{stem}_{suffix}.json"
+                suffix += 1
+
+            names.add(filename.casefold())
             payload = build_payload(session)
 
             zf.writestr(filename, json.dumps(payload, ensure_ascii=False, separators=(",", ":")))

@@ -692,14 +692,12 @@
                         <p class="tools-panel__label">
                             Download Raw Data
                         </p>
-                        <input
-                            id="workbook-url"
-                            type="url"
-                            placeholder="&lt;Google Sheets URL&gt;"
-                        />
-                        <p class="workbook-url__label">
-                            Press Enter to confirm
-                        </p>
+                        <div class="download-controls">
+                            <select id="download-workbook" aria-label="Source workbook">
+                                <option value="" selected disabled>Select workbook</option>
+                            </select>
+                            <button id="download-start" type="button" disabled>Download</button>
+                        </div>
                     </div>
 
                     <!-- JSON Upload -->

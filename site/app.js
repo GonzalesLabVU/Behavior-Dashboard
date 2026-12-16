@@ -115,8 +115,8 @@ let lastSessionsSignature = null;
 
 const jsonDownload = document.querySelector("#json-download");
 const jsonUpload = document.querySelector("#json-upload");
-const workbookInput = document.querySelector("#workbook-url");
-const workbookLabel = document.querySelector(".workbook-url__label");
+const downloadWorkbook = document.querySelector("#download-workbook");
+const downloadButton = document.querySelector("#download-start");
 
 const backupFiles = document.querySelector("#backup-files");
 const backupFilesStatus = document.querySelector(".backup-files__status");
@@ -243,9 +243,7 @@ function setActive(button, panel, label) {
     });
 
     // reset asset states
-    [workbookInput].forEach(rsc => {
-        if (rsc) rsc.classList.remove("active");
-    });
+    resetDownloadSelection();
 
     // reset upload tool
     backupControls.classList.remove("active");
@@ -284,13 +282,7 @@ function toggleSelected(element) {
     }
 
     // jsonDownload
-    const downloadSelected = jsonDownload.classList.contains("selected");
-    workbookInput.classList.toggle("active", downloadSelected);
-
-    if (!downloadSelected) {
-        workbookInput.value = "";
-        workbookLabel.classList.remove("visible");
-    }
+    if (!jsonDownload.classList.contains("selected")) resetDownloadSelection();
 
     // jsonUpload
     const uploadSelected = jsonUpload.classList.contains("selected");
@@ -583,7 +575,7 @@ function canReload() {
         && !cohortSubmitActive
         && !backupUploadActive
         && !isCalendarFullscreen()
-        && !workbookInput.value.trim()
+        && !downloadWorkbook.value
         && backupFiles.files.length === 0;
 }
 
@@ -952,26 +944,32 @@ function renderNotificationsList() {
     renderNotifications();
 }
 
-function populateBackupWorkbooks() {
-    const previous = backupWorkbook.value;
+function resetDownloadSelection() {
+    downloadWorkbook.selectedIndex = 0;
+    downloadButton.disabled = true;
+}
 
-    Array.from(backupWorkbook.options).forEach(option => {
-        if (option.value !== "") option.remove();
-    });
+function populateWorkbooks() {
+    for (const select of [backupWorkbook, downloadWorkbook]) {
+        const previous = select.value;
+        select.options.length = 1;
 
-    workbookLinks.forEach(link => {
-        const fullName = link.textContent.replace(/\s+/g, " ").trim();
-        const option = document.createElement("option");
+        workbookLinks.forEach(link => {
+            const fullName = link.textContent.replace(/\s+/g, " ").trim();
+            const option = document.createElement("option");
 
-        option.value = link.getAttribute("href");
-        option.textContent = fullName.replace(/\s*\(.*\)\s*$/, "");
-        option.title = fullName;
+            option.value = link.getAttribute("href");
+            option.textContent = fullName.replace(/\s*\(.*\)\s*$/, "");
+            option.title = fullName;
 
-        backupWorkbook.appendChild(option);
-    });
+            select.appendChild(option);
+        });
 
-    if (previous) backupWorkbook.value = previous;
+        select.value = previous;
+        if (select.selectedIndex < 0) select.selectedIndex = 0;
+    }
 
+    downloadButton.disabled = !downloadWorkbook.value;
     updateBackupUploadState();
 }
 
@@ -1526,7 +1524,7 @@ async function loadCohorts() {
         cohortNextNumber = data.nextNumber;
 
         renderCohortLinks();
-        populateBackupWorkbooks();
+        populateWorkbooks();
         prepareCohortLogin(data.googleClientId);
 
         return true;
@@ -1629,7 +1627,7 @@ async function submitCohort() {
         if (!editing) cohortNextNumber = data.cohort.number + 1;
 
         renderCohortLinks();
-        populateBackupWorkbooks();
+        populateWorkbooks();
     }
     catch (exc) {
         console.error("cohort_create: request failed", exc);
@@ -2125,12 +2123,9 @@ async function checkForNewDeployment() {
 }
 
 async function downloadSessions() {
-    const workbookUrl = workbookInput.value.trim();
+    const workbookUrl = downloadWorkbook.value;
 
-    if (!workbookUrl) {
-        alert("Enter a workbook URL first.");
-        return;
-    }
+    if (!workbookUrl || loadingModalOpen) return;
 
     try {
         toggleAppState();
@@ -2491,24 +2486,15 @@ toolsButton.addEventListener("click", (e) => {
 });
 
 jsonDownload.addEventListener("click", async (e) => {
-    if (e.target.closest("input")) return;
+    if (e.target.closest(".download-controls")) return;
     toggleSelected(jsonDownload);
 });
 
-workbookInput.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
-        downloadSessions();
-    }
+downloadWorkbook.addEventListener("change", () => {
+    downloadButton.disabled = !downloadWorkbook.value;
 });
 
-workbookInput.addEventListener("input", (e) => {
-    if (e.target.value.length > 0) {
-        workbookLabel.classList.add("visible");
-    }
-    else {
-        workbookLabel.classList.remove("visible");
-    }
-});
+downloadButton.addEventListener("click", downloadSessions);
 
 jsonUpload.addEventListener("click", async (e) => {
     if (e.target.closest(".backup-controls, button, select, label, input")) return;

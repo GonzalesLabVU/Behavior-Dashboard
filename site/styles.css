@@ -857,10 +857,7 @@ hr {
     display: block;
 }
 
-#json-download.selected {
-    height: 250px;
-}
-
+#json-download.selected,
 #json-upload.selected {
     height: auto;
     min-height: 250px;
@@ -1906,43 +1903,12 @@ hr {
     left: 64px;
 }
 
-#json-download #workbook-url {
-    display: none;
-    position: absolute;
-    bottom: 22px;
-    left: 20px;
-    right: 20px;
-    height: 30px;
-    font-size: 11pt;
-}
-
-#json-download #workbook-url.active {
-    display: grid;
-}
-
-#json-download .workbook-url__label {
-    display: none;
-    position: absolute;
-    bottom: 3px;
-    right: 10px;
-    margin: 0;
-    font-family: Inter, sans-serif;
-    font-size: 10pt;
-    font-weight: 400;
-    font-style: italic;
-    color: var(--color-text-muted);
-    z-index: 99;
-}
-
-#json-download .workbook-url__label.visible {
-    display: block;
-}
-
 .tools-panels #json-upload {
     top: 140px;
     left: 304px;
 }
 
+#json-download .download-controls,
 #json-upload .backup-controls {
     display: none;
     flex-direction: column;
@@ -1951,6 +1917,7 @@ hr {
     margin: 190px 12px 0 12px;
 }
 
+#json-download.selected .download-controls,
 #json-upload.selected .backup-controls.active {
     display: flex;
 }
@@ -1995,6 +1962,7 @@ hr {
     text-overflow: ellipsis;
 }
 
+#json-download #download-workbook,
 #json-upload #backup-workbook {
     box-sizing: border-box;
     width: 75%;
@@ -2008,6 +1976,7 @@ hr {
     cursor: pointer;
 }
 
+#json-download #download-start,
 #json-upload #backup-upload {
     box-sizing: border-box;
     width: 75%;
@@ -2024,10 +1993,12 @@ hr {
     transition: opacity var(--transition-fast);
 }
 
+#json-download #download-start:hover:enabled,
 #json-upload #backup-upload:hover:enabled {
     background: var(--color-text-muted);
 }
 
+#json-download #download-start:disabled,
 #json-upload #backup-upload:disabled {
     opacity: 0.35;
     cursor: not-allowed;
@@ -2716,15 +2687,8 @@ hr {
         margin: 20px 0;
     }
 
-    #json-download #workbook-url {
-        font-size: 16px;
-    }
-
+    #json-download #download-workbook,
     #json-upload #backup-workbook {
         font-size: 16px;
-    }
-
-    #json-download.selected {
-        height: 250px;
     }
 }
