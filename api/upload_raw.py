@@ -1,5 +1,6 @@
 import json
 import os
+import uuid
 from datetime import datetime
 from itertools import zip_longest
 
@@ -274,25 +275,16 @@ def _inspect_workbook(workbook):
     return worksheets, headers
 
 
-def _find_cols(header, target):
-    target_date, target_animal, target_phase = target
+def _next_col(header):
+    # Each session occupies a column pair, even if the older ID cell is blank
+    width = max((len(row) for row in header[:2]), default=0)
+    return 2 * ((width + 1) // 2) + 1
 
-    row1 = header[0] if len(header) > 0 else []
-    row2 = header[1] if len(header) > 1 else []
 
-    max_col = len(row2)
-    if max_col <= 0:
-        return 1, False
-
-    for c in range(1, max_col + 1, 2):
-        d_val = _text(row1[c-1] if (c-1) < len(row1) else "")
-        a_val = _text(row2[c-1] if (c-1) < len(row2) else "")
-        p_val = _text(row2[c] if c < len(row2) else "")
-
-        if (d_val, a_val, p_val) == (target_date, target_animal, target_phase):
-            return c, True
-
-    return (((max_col + 1) // 2) * 2) + 1, False
+def _has_session_id(headers, session_id):
+    return any(_text(value) == session_id
+               for header in headers.values() if header
+               for value in header[0][1::2])
 
 
 def _batch_write_cols(workbook, title, start_col, data, chunk_rows=2000, group_chunks=10):
@@ -335,9 +327,6 @@ def _align_left(workbook, ws, r1, c1, r2, c2):
 
 
 def _plan_session(worksheets, headers, session):
-    date, animal, phase = _session_key(session)
-    target = (date, f"Animal {animal}", f"Phase {phase}")
-
     datasets = {
         "evt": _two_col(session['evt']),
         "enc": _two_col(session['enc']),
@@ -352,17 +341,17 @@ def _plan_session(worksheets, headers, session):
             continue
 
         ws = worksheets.get(title)
-        start_col, exists = _find_cols(headers.get(title, []), target) if ws is not None else (1, False)
-        plan.append((dtype, title, ws, start_col, exists, rows))
+        start_col = _next_col(headers.get(title, []))
+        plan.append((dtype, title, ws, start_col, rows))
 
     return plan
 
 
 def _write_plan(workbook, session, plan):
     date, animal, phase = _session_key(session)
-    header = [[date, ""], [f"Animal {animal}", f"Phase {phase}"], ["", ""]]
+    header = [[date, session['meta']['session_id']], [f"Animal {animal}", f"Phase {phase}"], ["", ""]]
 
-    for dtype, title, ws, start_col, exists, rows in plan:
+    for dtype, title, ws, start_col, rows in plan:
         if ws is None:
             ws = workbook.add_worksheet(title=title, rows=200, cols=26)
 
@@ -372,9 +361,6 @@ def _write_plan(workbook, session, plan):
             ws.add_cols(start_col + 1 - ws.col_count)
         if ws.row_count < len(data):
             ws.add_rows(len(data) - ws.row_count)
-
-        if exists:
-            ws.batch_clear([f"{rowcol_to_a1(1, start_col)}:{rowcol_to_a1(ws.row_count, start_col + 1)}"])
 
         _batch_write_cols(workbook, ws.title, start_col, data)
 
@@ -390,6 +376,8 @@ def _write_plan(workbook, session, plan):
 
 
 def upload_json():
+    writing = False
+
     try:
         payload = request.get_json(silent=True)
         if not isinstance(payload, dict):
@@ -415,14 +403,21 @@ def upload_json():
         workbook = client.open_by_key(workbook_id)
 
         worksheets, headers = _inspect_workbook(workbook)
-        plan = _plan_session(worksheets, headers, session)
-        exists = any(item[4] for item in plan)
+        meta = session['meta']
+        session_id = _text(meta.get("session_id")) or uuid.uuid4().hex
+        meta['session_id'] = session_id
+        key['session_id'] = session_id
+        exists = _has_session_id(headers, session_id)
 
         if action == "check":
             return jsonify({"ok": True, "key": key, "exists": exists})
 
-        if exists and payload.get("overwrite") is not True:
-            return jsonify({"ok": True, "status": "exists", "key": key})
+        if exists:
+            return jsonify({"ok": True, "status": "skipped", "key": key,
+                            "detail": "Session ID already present; verify existing columns"})
+
+        plan = _plan_session(worksheets, headers, session)
+        writing = True
 
         _write_plan(workbook, session, plan)
 
@@ -434,6 +429,9 @@ def upload_json():
     except gspread.exceptions.APIError as exc:
         status = getattr(exc.response, "status_code", 500)
         if status == 429:
+            if writing:
+                return jsonify({"error": "Rate limit during save; check for partial columns before retrying"}), 503
+
             return jsonify({"error": "Google Sheets rate limit reached"}), 429
 
         return jsonify({"error": str(exc)}), 500

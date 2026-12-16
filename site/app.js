@@ -126,17 +126,11 @@ const backupUploadButton = document.querySelector("#backup-upload");
 const workbookLinksContainer = document.querySelector("#workbook-links");
 let workbookLinks = [];
 
-const overwriteModal = document.querySelector("#overwrite-modal");
-const overwriteList = document.querySelector("#overwrite-list");
-const overwriteConfirmButton = document.querySelector("#overwrite-confirm");
-const overwriteCancelButton = document.querySelector("#overwrite-cancel");
 const modalLabel = document.querySelector(".modal__label");
 
 const BACKUP_MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 const BACKUP_RETRY_LIMIT = 4;
 
-let overwriteModalOpen = false;
-let overwriteResolver = null;
 let backupUploadActive = false;
 
 const summaryModal = document.querySelector("#summary-modal");
@@ -565,12 +559,11 @@ function isCalendarFullscreen() {
 }
 
 function syncAppState() {
-    const modalOpen = loadingModalOpen || overwriteModalOpen || summaryModalOpen || cohortModalOpen || loginModalOpen;
+    const modalOpen = loadingModalOpen || summaryModalOpen || cohortModalOpen || loginModalOpen;
     const overlayVisible = modalOpen || isCalendarFullscreen();
 
     overlay.classList.toggle("active", !overlayVisible);
     modal.classList.toggle("active", loadingModalOpen);
-    overwriteModal.classList.toggle("active", overwriteModalOpen);
     summaryModal.classList.toggle("active", summaryModalOpen);
     cohortModal.classList.toggle("active", cohortModalOpen);
     loginModal.classList.toggle("active", loginModalOpen);
@@ -583,7 +576,6 @@ function syncAppState() {
 
 function canReload() {
     return !loadingModalOpen
-        && !overwriteModalOpen
         && !summaryModalOpen
         && !cohortModalOpen
         && !loginModalOpen
@@ -1027,40 +1019,6 @@ function setLoadingText(text) {
     if (modalLabel) modalLabel.textContent = text;
 }
 
-function askOverwriteSessions(items) {
-    return new Promise(resolve => {
-        overwriteList.replaceChildren(...items.map((item, index) => {
-            const row = document.createElement("label");
-            const box = document.createElement("input");
-            const text = document.createElement("span");
-
-            row.className = "confirm-modal__row";
-            box.type = "checkbox";
-            box.dataset.index = String(index);
-            text.textContent = `Animal ${item.key.animal} | Phase ${item.key.phase} | ${item.key.date}`;
-
-            row.append(box, text);
-            return row;
-        }));
-
-        overwriteResolver = resolve;
-        overwriteModalOpen = true;
-        syncAppState();
-
-        overwriteCancelButton.focus();
-    });
-}
-
-function closeOverwriteModal(approved) {
-    const resolve = overwriteResolver;
-
-    overwriteResolver = null;
-    overwriteModalOpen = false;
-    syncAppState();
-
-    if (resolve) resolve(approved);
-}
-
 function keyFromSession(data) {
     const meta = data && typeof data === "object" ? data.meta : null;
 
@@ -1144,9 +1102,9 @@ function showUploadSummary(outcomes) {
 
             return {
                 ...outcome,
-                label: key ? `[${key.date}] Animal ${key.animal} | Phase ${key.phase}` : outcome.file,
+                label: key ? `[${key.date}] Animal ${key.animal} | Phase ${key.phase} — ${outcome.file}` : outcome.file,
                 time: key ? parseSessionDate(key.date) : null,
-                sortText: key ? `Animal ${key.animal} | Phase ${key.phase}` : outcome.file
+                sortText: key ? `Animal ${key.animal} | Phase ${key.phase} — ${outcome.file}` : outcome.file
             };
         });
 
@@ -2266,14 +2224,12 @@ async function uploadBackupFiles() {
     backupUploadActive = true;
 
     const outcomes = [];
-    const pending = [];
-    const seen = new Map();
 
     try {
         setLoading(true);
 
         for (const [i, file] of files.entries()) {
-            setLoadingText(`Checking ${i + 1} of ${files.length} files . . .`);
+            setLoadingText(`Uploading ${i+1} of ${files.length} files . . .`);
 
             let key = null;
 
@@ -2282,63 +2238,20 @@ async function uploadBackupFiles() {
 
                 key = keyFromSession(session);
 
-                const result = await postBackupSession({ action: "check", workbookUrl, session });
-                const id = `${result.key.animal}|${result.key.phase}|${result.key.date}`;
-
-                key = result.key;
-
-                if (seen.has(id)) {
-                    outcomes.push({ file: file.name, key, status: "skipped", detail: `same session as ${seen.get(id)}` });
-                    continue;
-                }
-
-                seen.set(id, file.name);
-                pending.push({ file, key: result.key, exists: result.exists, overwrite: false });
-            }
-            catch (err) {
-                outcomes.push({ file: file.name, key, status: "error", detail: err.message });
-            }
-        }
-
-        const conflicts = pending.filter(item => item.exists);
-
-        if (conflicts.length) {
-            setLoading(false);
-            setLoadingText("Please wait . . .");
-
-            const approved = await askOverwriteSessions(conflicts);
-
-            if (approved === null) return;
-
-            setLoading(true);
-            conflicts.forEach((item, index) => {
-                item.overwrite = approved.has(index);
-            });
-        }
-
-        for (const [i, item] of pending.entries()) {
-            if (item.exists && !item.overwrite) {
-                outcomes.push({ file: item.file.name, key: item.key, status: "skipped", detail: "existing session not overwritten" });
-                continue;
-            }
-
-            setLoadingText(`Uploading ${i + 1} of ${pending.length} files . . .`);
-
-            try {
-                const session = await readBackupSession(item.file);
-                const result = await postBackupSession({
-                    action: "upload",
-                    workbookUrl,
-                    overwrite: item.overwrite,
-                    session
+                const result = await postBackupSession({ action: "upload", workbookUrl, session });
+                outcomes.push({
+                    file: file.name,
+                    key: result.key,
+                    status: result.status,
+                    detail: result.detail || ""
                 });
-
-                outcomes.push(result.status === "uploaded"
-                    ? { file: item.file.name, key: item.key, status: "uploaded", detail: "" }
-                    : { file: item.file.name, key: item.key, status: "skipped", detail: "session already exists (not overwritten)" });
             }
             catch (err) {
-                outcomes.push({ file: item.file.name, key: item.key, status: "error", detail: err.message });
+                outcomes.push({
+                    file: file.name, key,
+                    status: "error",
+                    detail: err.message
+                });
             }
         }
 
@@ -2406,12 +2319,6 @@ window.addEventListener("keydown", (e) => {
     }
 
     if (e.key === "Escape") {
-        if (overwriteModalOpen) {
-            e.preventDefault();
-            closeOverwriteModal(null);
-            return;
-        }
-
         if (isCalendarFullscreen()) {
             e.preventDefault();
             setCalendarFullscreen(false);
@@ -2424,7 +2331,6 @@ window.addEventListener("keydown", (e) => {
     if (
         isCalendarFullscreen()
         && !loadingModalOpen
-        && !overwriteModalOpen
         && !summaryModalOpen
         && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey
         && (e.key === "ArrowRight" || e.key === "ArrowLeft")
@@ -2542,7 +2448,7 @@ fullscreenButton?.addEventListener("click", () => {
 
 overlay.addEventListener("click", () => {
     if (!isCalendarFullscreen()) return;
-    if (loadingModalOpen || overwriteModalOpen || summaryModalOpen) return;
+    if (loadingModalOpen || summaryModalOpen) return;
 
     setCalendarFullscreen(false);
 })
@@ -2620,16 +2526,6 @@ backupWorkbook.addEventListener("change", updateBackupUploadState);
 
 backupUploadButton.addEventListener("click", () => {
     uploadBackupFiles();
-});
-
-overwriteConfirmButton.addEventListener("click", () => {
-    const checked = overwriteList.querySelectorAll("input[type=checkbox]:checked");
-
-    closeOverwriteModal(new Set(Array.from(checked, box => Number(box.dataset.index))));
-});
-
-overwriteCancelButton.addEventListener("click", () => {
-    closeOverwriteModal(null);
 });
 
 summaryOkButton.addEventListener("click", closeSummaryModal);
