@@ -4,6 +4,7 @@
     "private": true,
     "type": "module",
     "scripts": {
+        "build": "node build.cjs",
         "dev": "vercel dev",
         "deploy": "vercel deploy",
         "deploy:prod": "vercel deploy --prod"

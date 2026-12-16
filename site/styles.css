@@ -1917,6 +1917,10 @@ hr {
     margin: 190px 12px 0 12px;
 }
 
+#json-download .download-controls {
+    padding-top: 56px;
+}
+
 #json-download.selected .download-controls,
 #json-upload.selected .backup-controls.active {
     display: flex;
@@ -1929,6 +1933,7 @@ hr {
     text-align: center;
     font-family: Inter, sans-serif;
     font-size: 11pt;
+    line-height: 18px;
     font-weight: 400;
     color: black;
     border-radius: 3px;
